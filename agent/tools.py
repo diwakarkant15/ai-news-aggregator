@@ -17,7 +17,7 @@ class NewsAPITool:
     
     def search_news(self, query: str, limit: int = 10) -> List[Dict]:
         """
-        Search for news articles
+        Search for news articles using NewsAPI
         
         Args:
             query: Search query
@@ -26,9 +26,43 @@ class NewsAPITool:
         Returns:
             List of article dictionaries
         """
-        # TODO: Implement actual NewsAPI integration
-        logger.info(f"Searching news for: {query}")
-        return []
+        if not self.api_key:
+            logger.warning("NewsAPI key not provided, returning empty results")
+            return []
+        
+        try:
+            logger.info(f"Searching news for: {query}")
+            
+            # NewsAPI endpoint
+            url = f"{self.base_url}/everything"
+            params = {
+                "q": query,
+                "pageSize": min(limit, 100),  # NewsAPI max is 100
+                "apiKey": self.api_key,
+                "language": "en",
+                "sortBy": "publishedAt"
+            }
+            
+            response = requests.get(url, params=params, timeout=10)
+            response.raise_for_status()
+            
+            data = response.json()
+            
+            if data.get("status") != "ok":
+                logger.error(f"NewsAPI error: {data.get('message', 'Unknown error')}")
+                return []
+            
+            articles = data.get("articles", [])
+            logger.info(f"Found {len(articles)} articles")
+            
+            return articles
+            
+        except requests.exceptions.RequestException as e:
+            logger.error(f"Error fetching news from NewsAPI: {e}")
+            return []
+        except Exception as e:
+            logger.error(f"Unexpected error in NewsAPI search: {e}")
+            return []
 
 
 class WebScraperTool:
